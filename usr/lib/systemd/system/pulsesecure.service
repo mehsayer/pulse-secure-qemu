@@ -7,10 +7,9 @@ Type=notify
 NotifyAccess=all
 User=root
 ExecStart=/opt/pulsesecure/bin/pulsesecure_qemu service
-LimitNPROC=1
 Nice=5
 ProtectSystem=full
-ProtectHome=read-only
+
 
 [Install]
 WantedBy=multi-user.target

@@ -68,16 +68,18 @@ PS_SVC_PIDF=/var/run/dsAccessService.pid
 
 case "${1}" in
 	gui)
+		shift
 		qemu-x86_64-static \
 			-E LD_LIBRARY_PATH="${PS_LD_LIBRARY_PATH}" \
 			-E GIO_MODULE_DIR="${PS_GIO_MODULE_DIR}" \
 			-E GDK_PIXBUF_MODULEDIR="${PS_GDK_PIXBUF_MODULEDIR}" -- \
-				"${PS_RT_HOME}/bin/pulseUI"
+				"${PS_RT_HOME}/bin/pulseUI" ${@}
 		;;
 	cli)
+		shift
 		qemu-x86_64-static \
 			-E LD_LIBRARY_PATH="${PS_LD_LIBRARY_PATH}" -- \
-				"${PS_RT_HOME}/bin/pulselauncher"
+				"${PS_RT_HOME}/bin/pulselauncher" ${@}
 		;;
 	pixbuf-loaders-cache-update)
 		qemu-x86_64-static \
