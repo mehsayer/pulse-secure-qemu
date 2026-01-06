@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Name=Pulse Secure
+Comment=Pulse Decure (QEMU launcher)
+Exec=/opt/pulsesecure/bin/pulsesecure_qemu gui
+Icon=/opt/pulsesecure/resource/pulse.png
+Terminal=false
+Type=Application
+Categories=Utility;Application;
+StartupWMClass=pulseUI
+StartupNotify=true

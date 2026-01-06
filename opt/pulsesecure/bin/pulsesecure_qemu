@@ -1,0 +1,123 @@
+#!/bin/bash
+
+# Run Pulse Secure executables with qemu-x86_64-static.
+
+CURR_WD=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd)
+
+errormsg() {
+	(printf "[E]: " ; printf "${@}" ; echo) >&2
+}
+
+
+if [[ $# -ne 1 ]]; then
+	errormsg "Exactly one argument is expected, got %d" $#
+	exit 1
+fi
+
+
+if ! command -v qemu-x86_64-static &> /dev/null; then
+	errormsg "qemu-x86_64-static: x86_64 QEMU launcher not found"
+	exit 1
+fi
+
+FILE_ENV="${CURR_WD}/qemu_env"
+
+if [[ ! -s "$FILE_ENV" ]]; then
+	errormsg "%s: Environment file does not exist" "$FILE_ENV"
+	exit 1
+fi
+
+. "$FILE_ENV"
+
+if [[ -z "$PS_X86_64_ROOT" ]]; then
+	errormsg "PS_X86_64_ROOT: x86_64 root directory is not defined"
+	exit 1
+elif [[ ! -d "$PS_X86_64_ROOT" ]]; then
+	errormsg "%s: x86_64 root directory does not exist" "$PS_X86_64_ROOT"
+	exit 1
+fi
+
+
+if [[ -z "$PS_LD_LIBRARY_PATH" ]]; then
+	PS_LD_LIBRARY_PATH="${PS_X86_64_ROOT}/lib:"
+	PS_LD_LIBRARY_PATH+="${PS_X86_64_ROOT}/lib64:"
+	PS_LD_LIBRARY_PATH+="${PS_X86_64_ROOT}/usr/lib:"
+	PS_LD_LIBRARY_PATH+="${PS_X86_64_ROOT}/usr/lib64"
+fi
+
+if [[ -z "$PS_GIO_MODULE_DIR" ]]; then
+	PS_GIO_MODULE_DIR="${PS_X86_64_ROOT}/lib64/gio/modules"
+fi
+
+if [[ -z "$GDK_PIXBUF_MODULEDIR" ]]; then
+	PS_GDK_PIXBUF_MODULEDIR="${PS_X86_64_ROOT}/lib64/gdk-pixbuf-2.0/2.10.0/loaders"
+fi
+
+if [[ ! -d "$PS_RT_HOME" ]]; then
+	PS_RT_HOME="$(cd "${CURR_WD}/.." &> /dev/null && pwd)"
+fi
+
+typeset -i _PS_WAIT_STARTUP="$PS_WAIT_STARTUP"
+
+if [[ $_PS_WAIT_STARTUP -le 0 || $_PS_WAIT_STARTUP -gt 30 ]]; then
+	_PS_WAIT_STARTUP=5
+fi
+
+PS_SVC_PIDF=/var/run/dsAccessService.pid
+
+
+case "${1}" in
+	gui)
+		qemu-x86_64-static \
+			-E LD_LIBRARY_PATH="${PS_LD_LIBRARY_PATH}" \
+			-E GIO_MODULE_DIR="${PS_GIO_MODULE_DIR}" \
+			-E GDK_PIXBUF_MODULEDIR="${PS_GDK_PIXBUF_MODULEDIR}" -- \
+				"${PS_RT_HOME}/bin/pulseUI"
+		;;
+	cli)
+		qemu-x86_64-static \
+			-E LD_LIBRARY_PATH="${PS_LD_LIBRARY_PATH}" -- \
+				"${PS_RT_HOME}/bin/pulselauncher"
+		;;
+	pixbuf-loaders-cache-update)
+		qemu-x86_64-static \
+			-E LD_LIBRARY_PATH="${PS_LD_LIBRARY_PATH}" \
+			-E GIO_MODULE_DIR="${PS_GIO_MODULE_DIR}" \
+			-E GDK_PIXBUF_MODULEDIR="${PS_GDK_PIXBUF_MODULEDIR}" -- \
+				"${PS_X86_64_ROOT}/usr/bin/gdk-pixbuf-query-loaders-64" --update-cache
+		;;
+	service)
+		# Require service type to be notify, exec or forking, the latter two
+		# require service\s PIDFile option to be set to the value of PS_SVC_PIDF
+		qemu-x86_64-static \
+			-E LD_LIBRARY_PATH="${PS_LD_LIBRARY_PATH}" -- \
+				"${PS_RT_HOME}/bin/pulsesecure"
+
+		DO_SLEEP=false
+
+		for ((_I_WAIT=1; _I_WAIT <= _PS_WAIT_STARTUP; _I_WAIT++)); do
+
+			if [[ -r "$PS_SVC_PIDF" && -s "$PS_SVC_PIDF" ]]; then
+
+				typeset -i SVC_PID="$(grep -v '^\s*$' "$PS_SVC_PIDF" | head -n 1)"
+
+				if [[ $SVC_PID -gt 0 ]] && kill -0 $SVC_PID &> /dev/null; then
+					if [[ -n "$NOTIFY_SOCKET" ]]; then
+						systemd-notify --pid=$SVC_PID --ready
+					fi
+					break
+				else
+					DO_SLEEP=true
+				fi
+			fi
+
+			$DO_SLEEP && sleep 1
+		done
+
+		;;
+	*)
+		errormsg "%s: Unknown option, not one of gui, cli, service" "${1}"
+		exit 1
+		;;
+esac
+
