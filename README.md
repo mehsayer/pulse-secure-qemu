@@ -15,7 +15,7 @@ So, without further ado...
 	sudo dnf --installroot=/opt/pulsesecure/x86_64 --forcearch=x86_64 --releasever=9 --allowerasing --setopt=install_weak_deps=False --nogpgcheck install gdk-pixbuf2 gdk-pixbuf2-modules gdk-pixbuf2-modules-exrtra librsvg2 glib2 gtkmm30 libXScrnSaver libbsd libcurl nss-tools webkit2gtk3
 	```
 
-	> [!NOTE]
+	> :exclamation: **NOTE**
 	> Pulse Secure depends on either `webkit2gtk3` or `webkit2gtk4.0` package which is no longer available in RHEL, CentOS, Rocky Linux, AlmaLinux, etc., as of major vesrion 10 (hence the `--releasever=9` argument), and Fedora as of version 43 (use `--releasever=42`, `webkit2gtk4.0` package).
 
 
