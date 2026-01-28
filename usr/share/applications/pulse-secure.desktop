@@ -1,7 +1,7 @@
 [Desktop Entry]
 Version=1.0
-Name=Pulse Secure
-Comment=Pulse Decure (QEMU launcher)
+Name=Ivanti Secure
+Comment=Ivanti Secure Access Client (QEMU launcher)
 Exec=/opt/pulsesecure/bin/pulsesecure_qemu gui
 Icon=/opt/pulsesecure/resource/pulse.png
 Terminal=false
